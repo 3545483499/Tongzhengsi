@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "通政司 · 只读图表快照 v2",
+  "description": "UTF-8 单文件至多 10 MiB。应用另校验容量、行列对齐、日期顺序、空值、实测与试算互斥及历史版本的引用稳定性。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "requestId", "dataset", "mode", "columns", "rows", "report"],
+  "oneOf": [
+    { "required": ["project"], "not": { "required": ["projectId"] } },
+    { "required": ["projectId"], "not": { "anyOf": [{ "required": ["project"] }, { "required": ["createProject"] }] } }
+  ],
+  "properties": {
+    "version": { "const": 2 },
+    "mode": { "const": "snapshot" },
+    "requestId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,96}$", "maxLength": 96 },
+    "project": { "$ref": "#/$defs/name", "type": "string", "maxLength": 40 },
+    "projectId": { "type": "string", "pattern": "^[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$" },
+    "createProject": { "type": "boolean" },
+    "dataset": { "$ref": "#/$defs/name", "type": "string", "maxLength": 60 },
+    "extendGroups": { "const": true, "description": "仅允许追加数值列和趋势组。原列与原组的顺序和引用关系必须保持稳定。" },
+    "columns": {
+      "type": "array", "minItems": 2, "maxItems": 256, "uniqueItems": true,
+      "items": { "$ref": "#/$defs/name", "type": "string", "maxLength": 100 }
+    },
+    "rows": {
+      "type": "array", "minItems": 1, "maxItems": 100000,
+      "items": {
+        "type": "array", "minItems": 2, "maxItems": 256,
+        "prefixItems": [{ "oneOf": [{ "type": "number" }, { "type": "string", "pattern": "\\S" }] }],
+        "items": { "type": ["number", "null"] }
+      }
+    },
+    "report": {
+      "type": "object", "required": ["panels"], "additionalProperties": false,
+      "properties": {
+        "panels": {
+          "type": "array", "minItems": 1, "maxItems": 20,
+          "items": { "oneOf": [{ "$ref": "#/$defs/trend" }, { "$ref": "#/$defs/summary" }] }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^\\S(?:[\\s\\S]*\\S)?$" },
+    "title": { "type": "string", "maxLength": 60, "pattern": "\\S" },
+    "caption": { "type": "string", "maxLength": 600 },
+    "note": { "type": "string", "maxLength": 120 },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "trend": {
+      "type": "object", "required": ["kind", "title", "width", "caption", "groups"], "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "trend" }, "title": { "$ref": "#/$defs/title" },
+        "width": { "enum": [1, 2] }, "caption": { "$ref": "#/$defs/caption" },
+        "connectNulls": { "type": "boolean" }, "dailyTicks": { "type": "boolean" },
+        "groups": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "$ref": "#/$defs/group" } }
+      },
+      "if": {
+        "properties": { "groups": { "type": "array", "contains": {
+          "type": "object", "anyOf": [{ "required": ["estimates"] }, { "required": ["comparison"] }]
+        } } }
+      },
+      "then": { "required": ["dailyTicks"], "properties": { "dailyTicks": { "const": true } } }
+    },
+    "group": {
+      "type": "object", "additionalProperties": false, "required": ["title", "indices", "cells"],
+      "properties": {
+        "title": { "$ref": "#/$defs/title" },
+        "indices": {
+          "type": "array", "minItems": 1, "maxItems": 20, "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 0, "maximum": 254 },
+          "description": "数值列从 0 开始，横轴不计。cells 的每行与本顺序一一对应。"
+        },
+        "showNotes": { "type": "boolean" },
+        "comparison": {
+          "type": "object", "required": ["label", "order", "digits", "note"], "additionalProperties": false,
+          "properties": {
+            "label": { "type": "string", "pattern": "\\S", "maxLength": 30 },
+            "order": { "type": "integer", "minimum": 0, "maximum": 999 },
+            "digits": { "type": "integer", "minimum": 0, "maximum": 6 },
+            "note": { "$ref": "#/$defs/note" }
+          }
+        },
+        "cells": {
+          "type": "array", "minItems": 1, "maxItems": 100000,
+          "items": { "type": "array", "minItems": 1, "maxItems": 20, "items": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object", "additionalProperties": false, "required": ["note"],
+                "properties": {
+                  "note": { "$ref": "#/$defs/note" },
+                  "samples": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                }
+              }
+            ]
+          } }
+        },
+        "estimates": {
+          "type": "array", "minItems": 1, "maxItems": 10000,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["date", "cells"],
+            "properties": {
+              "date": { "$ref": "#/$defs/date" },
+              "cells": {
+                "type": "array", "minItems": 1, "maxItems": 20,
+                "items": {
+                  "oneOf": [
+                    { "type": "null" },
+                    { "type": "object", "additionalProperties": false, "required": ["value", "note"],
+                      "properties": { "value": { "type": "number" }, "note": { "type": "string", "maxLength": 120, "pattern": "\\S" } } }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "if": { "not": { "required": ["comparison"] } },
+      "then": { "properties": { "cells": {
+        "type": "array", "items": { "type": "array", "items": { "not": { "type": "object", "required": ["samples"] } } }
+      } } }
+    },
+    "summary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "title", "caption", "width", "maximum", "columns", "rows", "empty"],
+      "properties": {
+        "kind": { "enum": ["bars", "matrix"] }, "title": { "$ref": "#/$defs/title" },
+        "caption": { "$ref": "#/$defs/caption" }, "width": { "enum": [1, 2] },
+        "maximum": { "type": "number", "exclusiveMinimum": 0 },
+        "empty": { "type": "string", "pattern": "\\S", "maxLength": 300 },
+        "columns": { "type": "array", "minItems": 1, "maxItems": 100000,
+          "items": { "type": "string", "pattern": "\\S", "maxLength": 80 } },
+        "rows": { "type": "array", "maxItems": 1000, "items": {
+          "type": "object", "additionalProperties": false, "required": ["label", "cells"],
+          "properties": {
+            "label": { "type": "string", "pattern": "\\S", "maxLength": 150 },
+            "cells": { "type": "array", "minItems": 1, "maxItems": 100000, "items": {
+              "oneOf": [
+                { "type": "null" },
+                { "type": "object", "additionalProperties": false, "required": ["value", "note"],
+                  "properties": {
+                    "value": { "type": ["number", "null"], "minimum": 0 },
+                    "note": { "$ref": "#/$defs/note" }
+                  }
+                }
+              ]
+            } }
+          }
+        } }
+      },
+      "if": { "properties": { "kind": { "const": "bars" } } },
+      "then": { "properties": { "columns": { "type": "array", "maxItems": 8 } } }
+    }
+  },
+  "examples": [
+    {
+      "version": 2, "requestId": "garden-daily-001", "mode": "snapshot",
+      "project": "园林观测 · 示例", "createProject": true, "dataset": "日间读数",
+      "columns": ["日期", "温度 (°C)", "湿度 (%)"],
+      "rows": [["2026-04-01", 23.4, 51], ["2026-04-02", 22.8, 54]],
+      "report": {
+        "panels": [{
+          "kind": "trend", "title": "园内气候", "width": 2, "caption": "模拟观测", "dailyTicks": true,
+          "groups": [{
+            "title": "温湿度", "indices": [0, 1],
+            "comparison": { "label": "气候", "order": 0, "digits": 1, "note": "模拟观测" },
+            "cells": [
+              [{ "note": "上午", "samples": 12 }, { "note": "上午", "samples": 10 }],
+              [{ "note": "上午", "samples": 12 }, { "note": "上午", "samples": 10 }]
+            ]
+          }]
+        }]
+      }
+    }
+  ]
+}

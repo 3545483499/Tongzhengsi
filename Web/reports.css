@@ -1,0 +1,44 @@
+/* Report cards share the desktop themes, fonts and presentation-only palette. */
+body,[data-theme='ming'] { --color-9:#344c79; }
+[data-theme='jade'] { --color-9:#703d68; }
+[data-theme='amber'] { --color-9:#425171; }
+[data-theme='night'] { --color-9:#e8bccd; }
+.rs-caption,.rs-cell span,.rs-point small,.rs-empty,.rs-dates {font-size:12.5px;color:var(--muted)}
+.rs-panel .chart-head {justify-content:space-between;}
+.rs-panel .chart-actions {flex-wrap:wrap;row-gap:5px}
+.rs-panel .legends {display:flex;max-width:none;margin-top:10px;flex-wrap:wrap}
+.rs-trend .legend {max-width:200px;}
+.rs-panel .plot {margin-top:10px;min-height:240px}
+.rs-panel .tooltip {max-width:min(380px,94%);font-size:11.5px;top:2px;padding:9px 12px}
+.rs-panel .tooltip div {margin-top:3px}
+.rs-panel .tooltip strong {font-weight:500}
+.rs-caption {margin:6px 0; overflow-wrap:anywhere;line-height:1.65}
+.rs-dates {display:flex;gap:9px;align-items:center;justify-content:flex-end;margin-top:13px}
+.rs-dates select {width:auto;max-width:58%;font-size:13px;min-height:28px;padding:4px 25px 4px 9px}
+.rs-panel .rs-grid {overflow:auto;max-height:440px;margin-top:12px;font-size:13px}
+.rs-panel .rs-grid table {width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.rs-grid td,.rs-grid th {padding:4px;white-space:normal;text-align:left;border-bottom:1px solid var(--thin);font-size:12.5px}
+.rs-grid th {font-weight:500;line-height:1.5}
+.rs-grid tbody th {width:24%;min-width:100px}
+.rs-panel .rs-grid thead th {position:sticky;top:0;z-index:2;background:var(--hover);padding:8px 7px;color:var(--muted)}
+.rs-grid th:first-child {position:sticky;left:0;background:var(--card);z-index:1;}
+.rs-panel .rs-grid thead th:first-child {z-index:3;}
+.rs-heat tbody th {min-width:180px;max-width:280px;overflow-wrap:anywhere;}
+.rs-cell,.rs-blank {width:100%;min-height:31px;border-radius:5px;display:flex;justify-content:center;align-items:center;padding:6px 8px;gap:9px;text-align:left;white-space:normal;}
+.rs-blank {background:color-mix(in srgb,var(--thin) 20%,var(--card))}
+.rs-cell span {color:var(--ink);font-size:12px}
+.rs-heat td {min-width:104px;}
+.rs-bars .rs-cell {justify-content:space-between;flex-wrap:wrap}
+.rs-bars tbody th {width:33%;min-width:140px}
+.rs-heat .rs-unrated {background:var(--hover)}
+.rs-heat .rs-blank {background:transparent}
+.rs-heat thead th:not(:first-child) {text-align:center}
+.rs-track {flex:1;min-width:56px;display:block;height:9px;background:var(--hover);border-radius:3px}
+.rs-track.missing {background:none;border:1px dashed var(--thin)}
+.rs-track b {display:block;height:100%;border-radius:3px}
+.rs-empty {display:flex;align-items:center;justify-content:center;min-height:170px;border:1px dashed var(--thin);border-radius:8px;margin-top:20px;line-height:1.8;text-align:center;padding:22px}
+.rs-point {display:grid;grid-template-columns:minmax(95px,1.2fr) minmax(74px,.8fr) minmax(92px,1.5fr);gap:8px;align-items:center;border-bottom:1px solid var(--thin);padding:10px 0;overflow-wrap:anywhere}
+.enlarged .rs-panel {overflow:auto;}
+.enlarged .rs-trend {display:flex;flex-direction:column;flex:1;min-height:300px}
+.enlarged .rs-panel .rs-grid {max-height:none}
+@media(max-width:1040px){.rs-panel.half {grid-column:span 2}}

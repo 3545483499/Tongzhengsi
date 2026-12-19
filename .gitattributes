@@ -1,0 +1,9 @@
+* text=auto
+*.png binary
+*.icns binary
+Web/vendor/* -text linguist-vendored
+Web/vendor/*.min.js -diff
+Web/vendor/NOTICE.txt whitespace=cr-at-eol
+Web/geo-land.js linguist-generated
+Web/landscape.svg linguist-generated
+Web/hills.svg linguist-generated
