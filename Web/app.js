@@ -244,6 +244,10 @@ function board() {
   TZSComparison.board(el, p);
   applyCSS(p.css);
   observe();
+  $$('.xy-card .xy-host',el).forEach(mountXY);
+}
+function mountXY(host) {
+  TZSXY.mount(host, cardFor(host.closest('article').dataset.card));
 }
 function tile(c, big = false) {
   const d = dataFor(c.dataId),
@@ -255,6 +259,14 @@ function tile(c, big = false) {
   if (metric)
     return `<article class="sheet metric" data-card="${c.id}" ${grip}>${Chart.metric(c, d)}${actions}</article>`;
   const half = !big && c.width === 1;
+  if (c.type === 'xy') {
+    const name = esc(c.title || TZSXY.title(c.axes));
+    return `<article data-card="${c.id}" class="sheet chart xy-card ${half ? 'half' : ''} ${big ? 'big' : ''}">
+      <div class="chart-head" ${grip}><h2>${headingSymbol(c)}<span title="${name}">${name}</span></h2>
+      <div class="chart-actions">${big ? '' : btn('xy','edit-card','选轴','small')}
+      ${ico('lock','xy-rows','核对配对明细')}${big ? '' : ico('expand','expand','放大查看')}${actions}</div></div>
+      <div class="xy-host"></div></article>`;
+  }
   const advanced = Visual.is(c.type);
   const legend = advanced ? Visual.legend(c, d, h) : Chart.legend(c, d, h);
   const many = c.indices.length > 9;
@@ -291,6 +303,7 @@ function refreshCard(c) {
     el.outerHTML = tile(c, el.classList.contains('big'));
   });
   $$('article[data-card="' + c.id + '"] .plot').forEach(watchPlot);
+  $$('article[data-card="' + c.id + '"] .xy-host').forEach(mountXY);
 }
 document.addEventListener('zoom-chart', (e) => {
   const id = e.target.closest('article').dataset.card;
@@ -413,6 +426,26 @@ function updatePicker(d, metric = false) {
   $('[data-act=submit]', modal).disabled = !total;
   return selected;
 }
+function xyForm(source, existing, keys = [], initialTitle = '') {
+  const p = project(), d = source || dataFor(existing?.dataId) || p.datasets[0];
+  if (!d) return toast('请先接入一份数据。');
+  const repo = PageRepo.get();
+  const pages = !existing && !PageRepo.failed() ? (repo.draft || repo.published)?.pages || [] : [];
+  TZSXY.open({
+    d, keys, initialTitle, item: existing, board: true, pages,
+    action: existing ? '保存' : '添加到看板', destination: '数据看板',
+    submit: (patch, pageId) => {
+      if (pageId) return PageEditor.appendXY(patch, pageId);
+      const c = existing || makeCard(d, '', 'xy', []);
+      Object.assign(c, patch, {dataId:patch.axes[0].dataId});
+      if (!existing) p.cards.push(c);
+      close();
+      view = 'dashboard';
+      commit();
+      $('[data-card="' + c.id + '"]').scrollIntoView({block:'nearest'});
+    },
+  });
+}
 function chartForm(existing, source) {
   const p = project();
   if (!p.datasets.length) {
@@ -429,7 +462,7 @@ function chartForm(existing, source) {
    p.datasets.map((r) => [r.id, r.name]),
    d.id
  )}</select></label>
- <div class="field">展示方式 <button class="v-link" data-act="open-gallery">图表工坊 · ${Object.keys(Visual.views).length} 种进阶图形 ${icon('right', 14)}</button><div class="types">${Object.entries(
+ <div class="field">展示方式 <button class="v-link" data-act="open-gallery">图表工坊 · ${Object.keys(Visual.views).length} 种进阶图形 ${icon('right', 14)}</button>${existing ? '' : '<button class="xy-from-form">' + icon('xy',16) + '二维图 · 自选 X / Y</button>'}<div class="types">${Object.entries(
    styles
  )
    .map(
@@ -475,6 +508,7 @@ function chartForm(existing, source) {
     },
     'wide'
   );
+  if (!existing) $('.xy-from-form').onclick = () => xyForm(d,null,selectedKeys($('#ys')),$('#ctitle').value);
   $('[data-act=open-gallery]').onclick = () => {
     const selected = selectedKeys($('#ys'));
     const initial = {
@@ -551,7 +585,7 @@ function dataPage() {
           (d) => `
  <section class="sheet dataset" data-id="${d.id}">
  <div class="row"><div><h2>${esc(d.name)}</h2><p>${d.x.length.toLocaleString()} 行　·　${d.series.length} 个数值列　·　横轴 ${esc(d.xLabel)}</p></div>
- <div class="actions">${d.report ? ico('reset', 'report-restore', '恢复报告图表') : ''}${ico('download', 'dataset-menu', '导出副本')}${btn('table', 'preview', '只读查看')}${btn('plus', 'from-set', '添加图表')}${btn('magic', 'smart-data', '生成看板', 'si-action')}</div></div>
+ <div class="actions">${d.report ? ico('reset', 'report-restore', '恢复报告图表') : ''}${ico('download', 'dataset-menu', '导出副本')}${btn('table', 'preview', '只读查看')}${btn('xy', 'xy-new', '二维图', '', 'title="自选横轴和纵轴，可跨表配对"')}${btn('plus', 'from-set', '添加图表')}${btn('magic', 'smart-data', '生成看板', 'si-action')}</div></div>
  <div class="tags">${d.series
    .slice(0, 12)
    .map((s) => '<span>' + esc(seriesLabel(s)) + '</span>')
@@ -613,7 +647,9 @@ function preview(d, start = 0, chosen = [], locate = false) {
             `<button class="ico" title="${label}" aria-label="${label}" data-view-page="${k}">${icon(k)}</button>`
         )
         .join('')}</div>
-      ${btn('download', 'csv', '导出完整 CSV', '', 'data-id="' + d.id + '"')}</div>`,
+      <div class="xy-raw-buttons">${view === 'data' || view === 'dashboard' || (PageEditor.active() && !$('.pe-mode-preview'))
+        ? '<button class="btn" id="xy-from-raw">' + icon('xy',16) + '二维图</button>' : ''}
+      ${btn('download', 'csv', '导出完整 CSV', '', 'data-id="' + d.id + '"')}</div></div>`,
     '',
     null,
     'preview'
@@ -621,6 +657,12 @@ function preview(d, start = 0, chosen = [], locate = false) {
   const host = $('.si-raw-table', modal),
     nav = $('.si-raw-nav', modal),
     picker = $('#si-raw-columns', modal);
+  const create = $('#xy-from-raw',modal);
+  if (create) create.onclick = () => {
+    const keys = groups[which][1];
+    if (PageEditor.active()) return PageEditor.newXY({d,keys});
+    xyForm(d,null,keys);
+  };
   function show() {
     const begin = offset * rowsPerPage,
       end = Math.min(begin + rowsPerPage, d.x.length);
@@ -687,6 +729,7 @@ function guide() {
     `<div class="guide">
  <h3>智能看板　⌘K</h3><p>选择数据集或指标组，按 ⌘F 查找单个指标。用左右方向键切页，点击「选图依据」核对计算方式。顶部房屋图标可以记住首页和配色。「编辑此页」会把副本加入草稿，旁边的箭头可以勾选多页。</p>
  <h3>一　只读数据</h3><p>在左侧切换项目。按 ⌘I 可浏览原始读数、复制项目 ID 或导出数据副本。外部采集程序通过自动导入接口更新数据，看板只保存展示设置。</p>
+ <h3>二维图　任选两列</h3><p>在「原始数据」或「我的页面」点「二维图」，分别选择 X、Y 两轴。也可在编辑器中按住 Shift 选中两张指标卡，再点「生成二维图」。同表按行配对，跨表只匹配两边均唯一的相同首列值。点击图上的点或锁形按钮可核对原始行。</p>
  <h3>二　更换图表和图标</h3><p>点击卡片右上角「··· → 调整样式」，可切换展示方式、卡片图标、颜色和宽度。按 ⌘T 从现有数据中添加图表。拖动标题栏或指标卡可换位，移除卡片会保留底层数据。</p>
  <h3>三　读数和缩放</h3><p>点击图例显示或隐藏曲线，悬停查看读数。水平拖动绘图区可放大选区，双击还原。指标卡显示最后一行，与上一行比较。</p>
  <h3>四　只读图表</h3><p>可切换曲线并按日期查看读数、样本量与缺测标注。缺测留空。样式只改变展示，移除的报告图表可从「原始数据」恢复。</p>
@@ -703,6 +746,7 @@ function expandChart(c) {
   modal.className = 'enlarged';
   modal.innerHTML = '<div class="widgets">' + tile(c, true) + '</div>';
   modal.showModal();
+  if (c.type === 'xy') mountXY($('.xy-host',modal));
   observe();
 }
 function changeOrder(id, other) {
@@ -783,6 +827,10 @@ async function act(key, el, shift = false) {
     case 'chart':
       chartForm();
       break;
+    case 'xy-new':
+      return xyForm(d);
+    case 'xy-rows':
+      return TZSXY.inspect(c);
     case 'from-set':
       chartForm(null, d);
       break;
@@ -793,22 +841,23 @@ async function act(key, el, shift = false) {
       popup(
         el,
         [
-          ['palette', 'edit-card', '调整样式'],
-          ...(TZSReports.panel(c, dataFor(c.dataId))
+          ['palette', 'edit-card', c.type === 'xy' ? '调整坐标轴与样式' : '调整样式'],
+          ...(c.type === 'xy' ? [] : TZSReports.panel(c, dataFor(c.dataId))
             ? [['wave', 'new-render', '另建进阶图表']]
             : Visual.is(c.type)
               ? [['line', 'basic-style', '换为基础图表']]
               : [['wave', 'change-render', '换为进阶图表']]),
           ...(c.type === 'metric' ? [] : [['panel', 'resize', c.width === 1 ? '设为整行' : '设为半行']]),
           ['copy', 'copy', '创建副本'],
-          ['lock', 'raw', '查看原始数据'],
+          c.type === 'xy' ? ['lock', 'xy-rows', '核对配对明细'] : ['lock', 'raw', '查看原始数据'],
           ['delete', 'remove-c', '移除卡片'],
         ],
         c.id
       );
       break;
     case 'edit-card':
-      if (Visual.is(c.type)) studio(c);
+      if (c.type === 'xy') xyForm(null, c);
+      else if (Visual.is(c.type)) studio(c);
       else chartForm(c);
       break;
     case 'resize':
@@ -816,14 +865,14 @@ async function act(key, el, shift = false) {
       commit();
       break;
     case 'copy':
-      p.cards.splice(p.cards.indexOf(c) + 1, 0, { ...c, id: uid(), title: c.title + ' 副本' });
+      p.cards.splice(p.cards.indexOf(c) + 1, 0, { ...c, id: uid(), title: (c.title || (c.type === 'xy' ? TZSXY.title(c.axes) : '')) + ' 副本' });
       commit();
       break;
     case 'raw':
       preview(dataFor(c.dataId));
       break;
     case 'remove-c':
-      confirmRemove('移除卡片', '从看板移除「' + c.title + '」？源数据将保留。', () => {
+      confirmRemove('移除卡片', '从看板移除「' + (c.title || (c.type === 'xy' ? TZSXY.title(c.axes) : '')) + '」？源数据将保留。', () => {
         p.cards.splice(p.cards.indexOf(c), 1);
       });
       break;

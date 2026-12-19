@@ -109,3 +109,12 @@ test('ordinary calendar tables are opt-in, validate dates and split 21 columns i
   for(const bad of [[1,2],['2026-02-30'],['2026-02-01','2025-12-31'],['2026-01-01T12:00']])
     assert.deepEqual(C.available([{...table,x:bad}]),[]);
 });
+
+test('visible two-axis plots track both sources on boards and personal pages', () => {
+  const axes=[{dataId:'A',index:1},{dataId:'B',index:0}];
+  const groups=C.groups([dataset('A'),dataset('B'),dataset('C')]);
+  for (const item of [{kind:'xy', axes},{type:'xy',dataId:'A',axes}]) {
+    assert.deepEqual(A.automatic(groups,[item]).map(g=>g.d.id).sort(),['A','B']);
+    assert.equal(A.automatic(groups,[{...item,mute:true}]).length,0);
+  }
+});

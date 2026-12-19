@@ -12,7 +12,8 @@
   const reference = (choice, indices = choice.group.indices) => ({
     dataId: choice.d.id, panel: choice.panelIndex, group: choice.groupIndex, indices: [...indices],
   });
-  const visible = items => new Set(items.filter(q => q.dataId && !q.mute).map(q => q.dataId));
+  const visible = items => new Set(items.flatMap(q => q.mute ? [] :
+    (q.kind === 'xy' || q.type === 'xy') ? q.axes.map(a => a.dataId) : q.dataId ? [q.dataId] : []));
   function automatic(all, items) {
     const ids = visible(items);
     return all.filter(g => g.panelIndex >= 0 && ids.has(g.d.id));
@@ -110,5 +111,5 @@
     if (!PageGrid.valid(pg.items)) throw Error('当前页面没有足够空间，请减少指标组。');
     return pg;
   }
-  root.TZSArrangement = Object.freeze({ defaults, options, key, reference, automatic, resolve, move, materialize, presented, trends, topic });
+  root.TZSArrangement = Object.freeze({ defaults, options, key, reference, visible, automatic, resolve, move, materialize, presented, trends, topic });
 })(globalThis);

@@ -15,10 +15,10 @@ swiftc Native/Inbox.swift Tests/InboxTests.swift -o "$scratch/inbox"
 "$scratch/inbox"
 ./build.sh --debug
 app=build/通政司.app/Contents/MacOS/Tongzhengsi
-for name in dashboard style-filter visual editor daily-page smart smart_performance lines_performance; do
+for name in dashboard style-filter visual editor daily-page smart smart_performance lines_performance xy xy-large; do
     "$app" --smoke-test "$scratch/$name.png" "Tests/$name.js"
 done
-for name in auto report editor smart lines arrangement; do
+for name in auto report editor smart lines arrangement xy; do
     python3 -B "Tests/${name}_integration.py"
 done
 "$app" --smoke-test "$scratch/editor-export.png" Tests/editor_export.js --capture-export

@@ -320,7 +320,8 @@
     if (pg.managed) return fitBands(surface, pg);
     const items = pg.items;
     const visible = items.filter(q => !q.mute);
-    const choices = groups(p.datasets.filter(d => visible.some(q => q.dataId === d.id)));
+    const sources = TZSArrangement.visible(visible);
+    const choices = groups(p.datasets.filter(d => sources.has(d.id)));
     if (!choices.length) return;
     const banner = visible.find(q => q.kind === 'banner' && q.y === 0 && q.w === 12);
     const offset = banner?.h || 0;

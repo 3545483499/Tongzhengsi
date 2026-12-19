@@ -789,6 +789,7 @@
   padding: 3px 1px;
 }
 .pe-colors button {
+  transition:none;
   width: 19px;
   height: 19px;
   border-radius: 50%;

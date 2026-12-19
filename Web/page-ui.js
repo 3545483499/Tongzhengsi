@@ -138,6 +138,7 @@ const PageUI = (() => {
     return `<div class="pe-page-scroll">${s.book.pages.map((p, i) => button('tab', 'page', esc(p.name || '未命名页面'), i + 1 + '．' + (p.name || '未命名页面'), `data-id="${p.id}" aria-pressed="${p.id === s.book.active}"`, p.id === s.book.active ? 'is-on' : '')).join('')}</div>
      ${edit ? sorting + button('new-page', 'plus', '新页面', '选择模板或空白页', '', 'pe-addpage') + button('copy-page', 'copy', '复制此页', '复制当前页') + button('delete-page', 'delete', '', '删除当前页', s.book.pages.length === 1 ? 'disabled' : '') : (s.mode === 'read' ? '<div class="pe-view-actions">' +
        (s.book.pages[index].items.some(q => q.mute) ? button('hidden-items', 'off', '已隐藏', '打开图层，恢复隐藏组件') : '') +
+       (project().datasets.length ? button('xy-new', 'xy', '二维图', '任选两列添加二维图') : '') +
        button('save-as', 'copy', '另存为', '将当前布局另存为独立页面') +
        (project().datasets.length ? button('to-stage', 'expand', '全景看台') : '') + button('to-source', 'lock', '原始数据') + '</div>' : '<small class="pe-hint">预览中 · 按 Esc 继续编辑</small>') + SmartUI.controls(s)}`;
   }
@@ -205,7 +206,7 @@ const PageUI = (() => {
     const groups = [['页面元素', ['banner', 'note', 'rule', 'clock']]];
     if (d) {
       groups.push(
-        ['读数与明细', [...(compare ? ['comparison'] : []), 'metric', 'stat', 'rank', 'profile', 'breakdown', 'table']],
+        ['读数与明细', [...(compare ? ['comparison'] : []), 'xy', 'metric', 'stat', 'rank', 'profile', 'breakdown', 'table']],
         ['基础图形', M.chartKinds().filter((k) => !Visual.is(k))]
       );
       for (const label of new Set(advanced.map((k) => Visual.views[k][1])))
@@ -217,7 +218,7 @@ const PageUI = (() => {
       .filter((r) => r.kind !== 'trend' && ('报告附表' + r.title).toLowerCase().includes(search));
     const sections = groups.map(([label, keys]) => {
       const matches = keys.filter((k) =>
-        (label + (M.types[k] || M.chartName(k)) + k).toLowerCase().includes(search)
+        (label + (M.types[k] || M.chartName(k)) + k + (k==='xy' ? '坐标轴横轴纵轴散点连线密度' : '')).toLowerCase().includes(search)
       );
       return matches.length
         ? `<div class="pe-section-title">${label}</div><div class="pe-choices">${matches.map((k) => thumb(k)).join('')}</div>`
@@ -420,6 +421,11 @@ const PageUI = (() => {
         q.kind === 'chart' ? button('gallery', 'wave', '图表工坊', '全尺寸试图 ⌘J') : ''
       ) +
       (d ? dataProps(q, d) : '') +
+      (q.kind === 'xy' ? section('二维图 · ' + TZSXY.modes[q.mode],
+        '<div class="pe-xy-list">' + q.axes.map((ref,i) =>
+          `<span title="${esc(dataFor(ref.dataId)?.name + ' · ' + TZSXY.label(ref))}">${i?'Y':'X'}　${esc(TZSXY.label(ref))}<br><small>${esc(dataFor(ref.dataId)?.name)}</small></span>`
+        ).join('') + '</div>' + button('xy-edit','xy','调整坐标轴','选择数据表、指标及展示方式','','pe-primary') +
+        button('xy-raw','lock','配对明细')) : '') +
       (q.kind === 'comparison' ? section('本页指标',
         button('organize', 'arrange', '选择指标与排布', '勾选指标、排序和设置默认对比方式', '', 'pe-primary') +
         '<small class="pe-hint">' + (q.refs ? '手选 ' + q.refs.length + ' 组，按首组打开' : '自动跟随本页引用的数据') + '</small>' +
@@ -445,6 +451,9 @@ const PageUI = (() => {
     };
     return (
       intro(s, selected[0]) +
+      (selected.length===2 && selected.every(q => q.kind === 'metric') ?
+        section('两个指标',button('xy-metrics','xy','生成二维图','先选的指标作 X 轴，后选的作 Y 轴','','pe-primary') +
+          '<small class="pe-hint">按选择顺序设为 X 和 Y 轴，可预览和互换。保留两张指标卡。</small>') : '') +
       section(
         '对齐和分布',
         `<div class="pe-two">${Object.entries(names)

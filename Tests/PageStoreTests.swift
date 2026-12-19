@@ -15,7 +15,12 @@ struct PageStoreTests {
         let db = Storage(directory:root), store = PageStore(directory:root)
         let user=UUID().uuidString, d=UUID().uuidString, other=UUID().uuidString, page=UUID().uuidString
         let raw:Row=["id":d,"name":"传感器","x":[10,11],"series":[["name":"温度","unit":"°C","values":[10,11]]]]
-        let initial:Row=["active":user,"version":1,"projects":[["id":user,"name":"测试","datasets":[raw]],["id":other,"name":"乙","datasets":[]]]]
+        let second=UUID().uuidString, external=UUID().uuidString
+        let humidity:Row=["id":second,"name":"湿度计","x":[11,10],"series":[["name":"湿度","unit":"%","values":[71,76]]]]
+        var foreign=raw
+        foreign["id"]=external
+        let initial:Row=["active":user,"version":1,"projects":[["id":user,"name":"测试","datasets":[raw,humidity]],
+                                                                ["id":other,"name":"乙","datasets":[foreign]]]]
         _=try db.load()
         try db.seed(text(initial))
         let url=root.appendingPathComponent("dashboard.json")
@@ -65,8 +70,43 @@ struct PageStoreTests {
                 expectReject {try write(layout(with:["items":[merge(derived,change)]]))}
             }
         }
+        let plain = link.filter { !["dataId","indices","range"].contains($0.key) }
+        let first:Row=["dataId":d,"index":-1], xAxis:Row=["dataId":d,"index":0]
+        let yAxis:Row=["dataId":second,"index":0]
+        let xy=merge(plain,["kind":"xy","axes":[xAxis,yAxis],"mode":"scatter","range":0])
+        func xyLayout(_ changes:Row = [:]) -> Row {
+            layout(with:["items":[merge(xy,changes),neighbour]])
+        }
+        try write(xyLayout(["axes":[first,xAxis],"mode":"path","w":3,"h":9,"range":100000]))
+        try write(xyLayout(["axes":[xAxis,first],"range":1]))
+        try write(xyLayout(["axes":[yAxis,xAxis],"mode":"density"]))
+        try write(xyLayout())
+        for change:Row in [["axes":[]],["axes":[first]],["axes":[first,xAxis,yAxis]],["axes":[xAxis,xAxis]],
+                           ["mode":"html"],["mode":false],["range":false],["range":-1],["range":100001],
+                           ["dataId":d],["indices":[0]],["points":[[3,4]]],["formula":"42"],["values":[11]],
+                           ["w":2],["h":8]] {
+            expectReject {try write(xyLayout(change))}
+        }
+        for bad:Row in [["index":0],["dataId":d],["dataId":external,"index":0],["dataId":other,"index":0],
+                        ["dataId":d,"index":false],["dataId":d,"index":-2],["dataId":d,"index":1],
+                        ["dataId":d,"index":0.5],["dataId":d,"index":"0"],merge(xAxis,["value":17]),
+                        merge(xAxis,["unit":"%"]),merge(xAxis,["values":[1,2]])] {
+            expectReject {try write(xyLayout(["axes":[bad,yAxis]]))}
+            expectReject {try write(xyLayout(["axes":[yAxis,bad]]))}
+        }
+        let kept=try store.load(catalog:db.pageCatalog)
+        let xyText=try text(xyLayout())
+        precondition(kept[user]?["text"] as? String == xyText)
+        try write(layout())
         let favorite:Row=["dataId":d,"skin":"court","kind":"measure","indices":[0]]
         let many: PageStore.Catalog = [user: [d: .init(columns:21, panels:[], groups:[])]]
+        // The 20-line display cap must not limit which source columns can be paired.
+        let wide=xyLayout(["axes":[xAxis,merge(xAxis,["index":20])]])
+        try store.save(project:user,text:text(wide),catalog:many)
+        expectReject {
+            let tooFar=xyLayout(["axes":[xAxis,merge(xAxis,["index":21])]])
+            try store.save(project:user,text:text(tooFar),catalog:many)
+        }
         func saveMany(_ indices:[Int], _ key:String = "color-20", smart:[Int]? = nil) throws {
             let large = layout(with:["items":[merge(card,["indices":indices])],"colors":[key:"#437179"]])
             let record = merge(large,["smart":merge(favorite,["indices":smart ?? indices])])
@@ -85,7 +125,6 @@ struct PageStoreTests {
         let ref: Row = ["dataId":d, "panel":0, "group":0, "indices":[3,1,7]]
         let options: Row = ["refs":[ref], "format":"cards", "columns":0, "details":true,
                             "samples":true, "fit":true, "baseline":"mean", "window":7, "mute":false]
-        let plain = link.filter { !["dataId","indices","range"].contains($0.key) }
         let comparison = merge(plain, ["kind":"comparison"])
         func compare(_ extra:Row, _ board:Bool = false, _ managed:Bool = true) throws {
             let item = merge(comparison,merge(options,extra))
@@ -141,6 +180,6 @@ struct PageStoreTests {
         let after=try Data(contentsOf:url)
         precondition(before==after)
         precondition(!fs.fileExists(atPath:root.appendingPathComponent("dashboard.previous.json").path))
-        print("页面独立保存、数据引用、属性白名单、重叠、备份、路径保护通过")
+        print("页面独立保存、二维图跨表引用、属性白名单、重叠、备份、路径保护通过")
     }
 }

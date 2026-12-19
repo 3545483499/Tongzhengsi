@@ -21,6 +21,8 @@ const strokes = {
   upload: 'M12 16V3M7 8l5-5 5 5M3 14v4q0 3 3 3h12q3 0 3-3v-4',
   download: 'M12 3v13l-5-5m5 5 5-5M3 14v4q0 3 3 3h12q3 0 3-3v-4',
   plus: 'M5 12h14M12 5v14',
+  xy: '<path d="M3 3v18h18"/><g fill="currentColor" stroke="none"><circle cx="8" cy="15" r="1.7"/><circle cx="11" cy="9" r="1.7"/><circle cx="16" cy="12" r="1.7"/><circle cx="19" cy="5" r="1.7"/></g>',
+  exchange: 'M3 7h17l-4-4m5 14H4l4 4',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',
   edit: 'M16.5 4.5a2.12 2.12 0 0 1 3 3l-12 12L3 21l1.5-4.5Zm-2 2 3 3',
   x: 'M6 6l12 12M6 18 18 6',

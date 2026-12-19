@@ -65,6 +65,7 @@ const PageModel = (() => {
     table: '明细表',
     report: '报告附表',
     comparison: '变化对比',
+    xy: '二维图',
     chart: '图表',
   };
   const presetNames = {
@@ -104,7 +105,8 @@ const PageModel = (() => {
   ];
   const titleFor = (q) =>
     q.title ||
-    (['metric', 'stat'].includes(q.kind)
+    (q.kind === 'xy' ? TZSXY.title(q.axes)
+      : ['metric', 'stat'].includes(q.kind)
       ? dataFor(q.dataId)?.series[q.indices[0]]?.name
       : q.kind === 'chart'
         ? chartName(q.type)
@@ -241,7 +243,9 @@ const PageModel = (() => {
       if (kind === 'stat' || kind === 'breakdown') item.method = 'mean';
       if (kind === 'rank') item.order = 'high';
     }
-    if (kind === 'comparison') {
+    if (kind === 'xy') {
+      Object.assign(item, { axes: params.axes || TZSXY.initial(d, indices), mode: 'scatter', range: 0 });
+    } else if (kind === 'comparison') {
       Object.assign(item, TZSArrangement.defaults(), { size: 18 });
     } else if (kind === 'chart') {
       const type = code === 'chart' ? 'aurora' : code;
@@ -356,6 +360,7 @@ const PageModel = (() => {
           labels: c.labels,
           table: c.display === 'table',
           panel: c.panelIndex,
+          ...(kind === 'xy' ? { axes: clone(c.axes), mode: c.mode } : {}),
         };
         const q = component(kind, src, { w: metric ? 4 : c.width === 1 ? 6 : 12, h: metric ? 5 : 14 }, props);
         const place = G.first(items, q);

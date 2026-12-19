@@ -154,7 +154,8 @@
       datasets: old ? p.datasets.map((d) => (d === old ? data : d)) : [data, ...p.datasets],
       cards: old
         ? p.cards.map((c) => {
-            if (c.dataId !== data.id) return c;
+            // A paired view always keeps its chosen X window, including on short snapshots.
+            if (c.dataId !== data.id || c.type === 'xy') return c;
             const updated = c.range >= data.x.length ? { ...c, range: 0 } : c;
             return snapshot ? root.TZSReports.refresh(updated, data) : updated;
           })

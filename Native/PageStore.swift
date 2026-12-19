@@ -56,7 +56,21 @@ final class PageStore {
     private static let sizes = ["banner": (3,3), "note": (2,3), "rule": (2,2), "clock": (2,4),
                                 "metric": (2,4), "chart": (3,9), "table": (3,7), "report": (3,7),
                                 "stat": (2,4), "rank": (3,7), "profile": (3,7), "breakdown": (3,7),
-                                "comparison": (4,7)]
+                                "comparison": (4,7), "xy": (3,9)]
+
+    // X and Y can reference different tables, but only in this project.
+    // Index -1 is the source's original first column. No paired values are stored.
+    private func checkXY(_ q: Row, sources: Sources) throws {
+        guard oneOf(q["mode"],"scatter path density"), integer(q["range"],0...100000) != nil,
+              let axes = q["axes"] as? [Row], axes.count == 2 else { throw invalid }
+        var seen = Set<String>()
+        for axis in axes {
+            guard matches(axis,"dataId index"),
+                  let data = axis["dataId"] as? String, let source = sources[data], source.columns > 0,
+                  let index = integer(axis["index"], -1...(source.columns - 1)),
+                  seen.insert(data + "/" + String(index)).inserted else { throw invalid }
+        }
+    }
 
     private let comparisonKeys = "refs format columns details samples baseline window fit"
     private func checkComparison(_ q: Row, sources: Sources) throws {
@@ -99,6 +113,10 @@ final class PageStore {
               oneOf(q["icon"],"auto none line bar wave bolt chip temp drop wind sun gauge leaf book calendar table data dashboard")
         else { throw invalid }
         var keys = "id kind x y w h lock mute title icon frame align size color"
+        if k == "xy" {
+            keys += " axes mode range"
+            try checkXY(q, sources:sources)
+        }
         if k == "comparison" {
             keys += " " + comparisonKeys
             try checkComparison(q, sources:sources)

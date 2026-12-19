@@ -1,0 +1,145 @@
+/* The same plot fits the editor, printed page, board and axis picker. */
+.taking .xy-hover { display:none !important; }
+.taking .xy-change, .pe-present .xy-change { display:none; }
+.xy-host, .xy-live {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  min-width:0;
+  gap:5px;
+}
+.xy-host { flex:1; }
+.xy-canvas { position:relative; flex:1; min-height:0; min-width:0; overflow:hidden; }
+.xy-summary, .xy-readout, .xy-count, .xy-hint, .xy-meta, .xy-save-scope, .xy-sources {
+  color:var(--muted);
+  font:400 12px/1.5 var(--font);
+}
+.xy-summary, .xy-readout, .xy-save-scope, .xy-sources span {
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  min-width:0;
+}
+.xy-summary, .xy-readout { flex:none; text-align:center; }
+.xy-empty {
+  height:100%;
+  display:grid;
+  align-content:center;
+  justify-items:center;
+  padding:8px;
+  text-align:center;
+  color:var(--muted);
+  font-size:13px;
+  gap:7px;
+}
+.xy-card .xy-host { height:clamp(280px,36vh,530px); margin-top:10px; }
+.xy-card.half .xy-host { height:270px; }
+.xy-card.big .xy-host { height:calc(82vh - 90px); }
+.xy-card .chart-head h2 { flex:1; }
+.xy-card .chart-actions > button:first-child, .pg-body button.xy-change { color:var(--color-2); }
+.xy-card .chart-actions > button:first-child { font-size:13px; padding:5px 9px; }
+.xy-from-form { float:right; font-size:12.5px; color:var(--color-2); gap:4px; margin-right:15px; }
+.pe-xy-list { display:grid; gap:5px; margin:0 0 9px; }
+.pe-xy-list span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; }
+.pe-xy-list small { color:var(--muted); }
+.xy-sources { display:flex; justify-content:space-between; gap:12px; }
+.xy-detail .table-wrap { max-height:55vh; }
+.xy-detail tr[aria-current] td { background:color-mix(in srgb,var(--color-2) 14%,var(--card)); }
+.xy-detail td button { color:var(--color-2); padding:2px 6px; font-size:12px; }
+.xy-detail .table-wrap td { font-variant-numeric:tabular-nums; }
+.xy-detail .table-wrap td:last-child { white-space:nowrap; }
+.xy-raw-buttons { display:flex; gap:8px; }
+dialog.xy-dialog { width:min(1000px,95vw); max-height:95vh; }
+.xy-dialog .dialog-body { gap:13px; padding:18px 23px 14px; }
+.xy-panel { display:grid; grid-template-columns:minmax(256px,32%) minmax(0,1fr); gap:24px; }
+.xy-inputs, .xy-right, .xy-axis { display:flex; flex-direction:column; min-width:0; }
+.xy-inputs, .xy-right { gap:14px; }
+.xy-row, .xy-axis b, .xy-range, .xy-modes, .xy-destination { display:flex; align-items:center; gap:10px; }
+.xy-row { justify-content:space-between; }
+.xy-dialog :is(select,input[type=text]) { margin:0; font-size:13px; height:35px; padding:5px 9px; min-width:0; }
+.xy-row:first-child { min-height:32px; }
+.xy-row > b { font-size:15px; font-weight:600; }
+.xy-dialog #xy-swap { font-size:12px; color:var(--color-2); padding:5px 7px; gap:5px; }
+.xy-axis {
+  gap:9px;
+  padding:11px 13px 14px;
+  background:color-mix(in srgb,var(--ink) 2.5%,var(--card));
+  border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);
+  border-radius:10px;
+}
+.xy-axis .xy-row { min-height:26px; }
+.xy-axis b { gap:7px; font-size:13px; white-space:nowrap; }
+.xy-axis i {
+  display:grid;
+  place-items:center;
+  width:24px;
+  height:24px;
+  border-radius:6px;
+  font:600 14px var(--font);
+  color:var(--color-2);
+  background:color-mix(in srgb,currentColor 11%,transparent);
+}
+.xy-axis[data-axis="1"] i { color:var(--color-1); }
+.xy-axis select { text-overflow:ellipsis; }
+.xy-axis select.xy-field { background:var(--card); font-weight:500; }
+.xy-axis select:disabled { opacity:1; color:var(--muted); cursor:default; }
+.xy-axis input[type=search] {
+  min-width:0; width:60%;
+  height:25px; padding:2px 6px; font-size:12px;
+  background:var(--card); border:1px solid var(--thin); border-radius:6px;
+  -webkit-appearance:none; user-select:text; -webkit-user-select:text;
+}
+.xy-range, .xy-label, .xy-color, .xy-symbol, .xy-destination { font-size:13px; white-space:nowrap; }
+.xy-label, .xy-color, .xy-symbol { justify-content:flex-start; }
+.xy-label label, .xy-color span:first-child, .xy-symbol > span { width:62px; flex:none; }
+.xy-range select { flex:1; }
+.xy-destination select { max-width:285px; }
+.xy-modes { gap:1px; padding:3px; background:color-mix(in srgb,var(--ink) 6%,var(--card)); border-radius:8px; }
+.xy-modes button { gap:6px; padding:5px 12px; font-size:13px; color:var(--muted); transition:none; }
+.xy-modes button[aria-pressed=true] { background:var(--card); color:var(--color-2); box-shadow:0 1px 4px #18240e1c; font-weight:600; }
+.xy-live {
+  flex:1;
+  min-height:clamp(225px,32vh,390px);
+  padding:12px 12px 8px;
+  border:1px solid color-mix(in srgb,var(--ink) 13%,transparent);
+  border-radius:10px;
+  background:var(--card);
+  color:var(--ink);
+}
+.xy-color .swatches, .xy-symbol .symbols { margin:0; gap:10px; display:flex; }
+.xy-color .swatches b { width:22px; height:22px; }
+.xy-symbol .symbols { gap:5px; }
+.xy-symbol .symbols span { width:30px; height:27px; font-size:12px; padding:1px; }
+.xy-symbol .symbols label:first-child span { width:40px; }
+.xy-hint { padding:9px 12px; background:color-mix(in srgb,var(--color-2) 6%,transparent); color:var(--ink); border-radius:7px; }
+.xy-dialog .dialog-footer > :first-child { margin-right:auto; }
+.xy-dialog .dialog-footer .btn { flex:none; }
+.xy-dialog .dialog-footer .primary:disabled { opacity:.47; }
+.xy-live.incomplete .xy-canvas { visibility:hidden; }
+.xy-live.incomplete .xy-readout { display:none; }
+.xy-live.incomplete { position:relative; }
+.xy-live.incomplete::after {
+  content:'请在搜索结果中选择指标';
+  position:absolute; inset:0; display:grid; place-items:center; font-size:13px; color:var(--muted);
+}
+@media (max-width:1170px) {
+  .dataset .row { flex-wrap:wrap; }
+  .pe-view-actions [data-op='to-stage'] span, .pe-view-actions [data-op='to-source'] span { display:none; }
+  .xy-symbol .symbols { gap:2px; }
+  .xy-symbol .symbols span { width:26px; }
+  .pe-mode-smart [data-op='xy-new'] span { display:none; }
+}
+@media (max-height:770px) {
+  .xy-dialog .dialog-head, .xy-dialog .dialog-footer { padding-block:11px; }
+  .xy-dialog .dialog-body { padding-block:11px; gap:10px; }
+  .xy-inputs, .xy-right { gap:10px; }
+  .xy-axis { padding:9px; gap:7px; }
+  .xy-live { min-height:210px; }
+}
+@media (max-width:860px) {
+  .xy-panel { gap:12px; }
+  .xy-symbol .symbols, .xy-color .swatches { flex-wrap:wrap; }
+  .xy-modes button { padding:5px 8px; }
+  .xy-modes button svg { display:none; }
+  .xy-raw-buttons .btn { padding:0 8px; }
+}

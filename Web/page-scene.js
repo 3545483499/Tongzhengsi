@@ -78,6 +78,7 @@ const PageScene = (() => {
     q.icon === 'none' ? '' : q.icon === 'auto' ? '<i class="pg-jewel"></i>' : icon(q.icon, 19);
   const num = (v) => (Number.isFinite(v) ? String(+v.toPrecision(7)) : '—');
   function describe(q, d) {
+    if (q.kind === 'xy') return TZSXY.describe(q.axes);
     if (q.kind === 'report') return d.report.panels[q.panel]?.title || d.name;
     const cols = q.indices.map((k) => seriesLabel(d.series[k])).join('、');
     return d.name + '　·　' + cols;
@@ -86,6 +87,8 @@ const PageScene = (() => {
     const help = describe(q, d) + (q.range ? ' · 末 ' + q.range + ' 行' : '');
     return `<div class="pg-block-head"><h3 title="${title(q)}">${mark(q)}<span>${title(q)}</span></h3>
     <div class="pg-data-buttons">${q.range ? `<small>末 ${q.range} 行</small>` : ''}
+    ${q.kind === 'xy' && !editing && !large && !q.lock && !$('.pe-mode-preview') ?
+       '<button class="xy-change" data-op="xy-edit" title="调整二维图的坐标轴和样式">选轴</button>' : ''}
     ${editing ? icon('lock', 13) : act('raw', esc(help) + ' · 原始数据', 'lock') + (large ? '' : act('enlarge', '放大查看', 'expand'))}
     </div></div>`;
   }
@@ -310,6 +313,12 @@ const PageScene = (() => {
       );
     } else {
       body.innerHTML = heading(q, d, editing, large);
+      if (q.kind === 'xy') {
+        const host = document.createElement('div');
+        host.className = 'xy-host';
+        body.append(host);
+        TZSXY.mount(host,q,!editing);
+      }
       if (q.kind === 'rank') body.insertAdjacentHTML('beforeend', InsightCharts.rank(q, d));
       if (q.kind === 'profile') body.insertAdjacentHTML('beforeend', InsightCharts.profile(q, d));
       if (q.kind === 'breakdown') body.insertAdjacentHTML('beforeend', InsightCharts.breakdown(q, d));
@@ -374,11 +383,11 @@ const PageScene = (() => {
       const { x, y, w, h, ...props } = q;
       // Editing a heading must not reallocate canvases, rebuild 3D geometry,
       // reset an in-progress playback or scroll a long table back to the end.
-      const headerOnly = ['chart', 'report', 'table', 'rank', 'profile', 'breakdown'].includes(q.kind);
+      const headerOnly = ['chart', 'xy', 'report', 'table', 'rank', 'profile', 'breakdown'].includes(q.kind);
       if (headerOnly) delete props.title;
       const key = JSON.stringify(props);
-      const source = q.kind === 'comparison' ? project().datasets : q.dataId ? dataFor(q.dataId) : null;
-      const scope = q.kind === 'comparison' ? [p.id, ...items.filter(t => !t.mute && t.dataId).map(t => t.dataId)].join('/') : '';
+      const source = ['comparison','xy'].includes(q.kind) ? project().datasets : q.dataId ? dataFor(q.dataId) : null;
+      const scope = q.kind === 'comparison' ? [p.id, ...TZSArrangement.visible(items)].join('/') : '';
       const old = current.get(node);
       if (all || !old || old.key !== key || old.source !== source || old.scope !== scope) {
         content(node, q, editing, false, p);
@@ -410,7 +419,7 @@ const PageScene = (() => {
     return rows * p.step;
   }
   function expand(q, p) {
-    if (!['chart', 'report', 'table', 'rank', 'profile', 'breakdown'].includes(q.kind)) return;
+    if (!['chart', 'xy', 'report', 'table', 'rank', 'profile', 'breakdown'].includes(q.kind)) return;
     const d = dataFor(q.dataId);
     dialog(
       esc(M.titleFor(q)) + ' <span class="source-lock">' + icon('lock', 13) + ' 原始数据只读</span>',
@@ -429,6 +438,7 @@ const PageScene = (() => {
     if (!q) return;
     const dir = button.dataset.pg;
     if (dir === 'raw') {
+      if (q.kind === 'xy') return TZSXY.inspect(q);
       const d = dataFor(q.dataId);
       preview(d, d.x.length - 1, q.indices);
     } else if (dir === 'enlarge') expand(q, p);

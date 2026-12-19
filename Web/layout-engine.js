@@ -17,6 +17,7 @@
     profile: [3, 7, 6, 13],
     breakdown: [3, 7, 9, 14],
     chart: [3, 9, 6, 13],
+    xy: [3, 9, 6, 15],
     table: [3, 7, 6, 13],
     report: [3, 7, 6, 13],
     comparison: [4, 7, 12, 9],

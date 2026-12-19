@@ -80,6 +80,7 @@ const SmartUI = (() => {
     const skins = Object.entries(PageModel.skins).map(([k, v]) => [k, v.name]);
     return `<div class="si-source">${fields}${d.series.length > 1 ? b('smart-find', 'search', '', '查找指标或单位 ⌘F', '', 'si-find') : ''}</div>
     <div class="pe-page-scroll">${s.book.pages.map((p, i) => b('tab', '', esc(p.name), p.name + '　← → 切页', `data-id="${p.id}" aria-pressed="${p.id === s.book.active}"`, p.id === s.book.active ? 'is-on' : '')).join('')}</div>
+    ${b('xy-new','xy','二维图','任选两列绘制二维图并加入草稿')}
     <div class="si-palette">${pick('配色', 'palette', PageModel.skins[skin].name, sel('smart-skin', skins, skin, '切换配色'))}</div>${controls(s)}`;
   }
   function why(s) {

@@ -38,7 +38,7 @@ const PageEditor = (() => {
   }
   function initialize(book, mode, from, selection, stageShape) {
     const pg = book.pages.find((q) => q.id === book.active);
-    const lead = pg.items.find((q) => q.kind === 'chart' && !q.mute) || pg.items.find((q) => !q.mute);
+    const lead = pg.items.find((q) => ['chart','xy'].includes(q.kind) && !q.mute) || pg.items.find((q) => !q.mute);
     const row = R.get();
     return {
       projectId: state.active,
@@ -823,6 +823,11 @@ const PageEditor = (() => {
         continue;
       }
       for (const q of pg.items) {
+        if (!q.mute && q.kind === 'xy') {
+          const reason = TZSXY.issue(TZSXY.data(q),q.mode);
+          if (reason) issues.push({pg,q,reason});
+          continue;
+        }
         if (!q.mute && q.kind === 'comparison') {
           const found = A.resolve(TZSComparison.available(project().datasets), pg.items, q.refs);
           if (!found.length || q.refs?.length > found.length)
@@ -1027,6 +1032,78 @@ const PageEditor = (() => {
       },
     });
   }
+  function xyPlacement(pg, item, patch, dropped) {
+    if (item) {
+      const target = pg.items.find(q => q.id === item.id);
+      if (!target || target.lock) throw Error('此图已锁定或不在当前页面。');
+      return pg.items.map(q => q === target ? {...q,...patch} : q);
+    }
+    const list = dropped?.list || G.insert(pg.items, M.component('xy',{}, {}, patch));
+    if (!list) throw Error('当前页面没有足够空间，请新建一页或移除部分组件。');
+    return dropped ? list.map(q => q.id === dropped.id ? {...q,...patch} : q) : list;
+  }
+  // When coming from a raw table, add to a draft, preserving the published
+  // page until the author chooses to save it. Never write over an older draft.
+  function appendXY(patch, pageID, item = null) {
+    const record = R.get();
+    const pg = (record.draft || record.published)?.pages.find(p => p.id === pageID);
+    if (!pg || R.failed()) throw Error('此页暂不可用，请重新打开页面。');
+    const copy = M.clone(pg);
+    A.materialize(copy,project());
+    xyPlacement(copy,item,patch);
+    close();
+    enter();
+    if (record.draft) s.previousDraft = record.draft;
+    tab(pageID);
+    const list = xyPlacement(current(),item,patch), id = item?.id || list.at(-1).id;
+    stageItems(list,[id]);
+    reveal(id);
+    toast('二维图已加入草稿，按 ⌘S 保存并展示');
+  }
+  function newXY({d, keys, id, dropped, seed} = {}) {
+    if (!active() || s.writing || s.mode === 'preview') return;
+    if (smart() && !spaceForPages()) return toast('个人页面已满，请先整理页面。',true);
+    const origin = current(), session = s;
+    const draft = s.mode === 'read' && R.get().draft;
+    const pg = draft ? draft.pages.find(p => p.id === origin.id) : origin;
+    const item = id && pg?.items.find(q => q.id === id);
+    if (!pg || (id && item?.kind !== 'xy'))
+      return toast('草稿中已移除此页或图表，请先处理已有草稿。',true);
+    if (item?.lock) return toast('请先解锁这张图。');
+    stopCycle();
+    const src = source();
+    TZSXY.open({
+      d: d || src.d, keys: keys || src.indices, seed, item, sheet:pg,
+      destination: (draft || editing() || smart() ? '草稿 · ' : '当前页 · ') + pg.name,
+      action: draft || editing() ? (item ? '应用到草稿' : '加入草稿') : smart() ? '加入页面草稿' : '保存到本页',
+      submit: async patch => {
+        if (session !== s || origin !== current()) throw Error('页面已切换，请重新打开二维图。');
+        if (draft) return appendXY(patch,pg.id,item);
+        if (smart()) {
+          let added;
+          adopt(null, copy => {
+            copy.items = xyPlacement(copy,null,patch);
+            added = copy.items.at(-1).id;
+          });
+          if (editing()) {
+            close();
+            select([added],true);
+          }
+          return;
+        }
+        const list = xyPlacement(pg,item,patch,dropped);
+        const key = id || dropped?.id || list.at(-1).id;
+        if (editing()) {
+          stageItems(list,[key]);
+          close();
+          reveal(key);
+        } else {
+          await saveReading({...pg,items:list});
+          $('.pe-reader [data-uid="' + key + '"]')?.scrollIntoView({block:'nearest'});
+        }
+      },
+    });
+  }
   function newPage() {
     if (s.book.pages.length >= G.maxPages)
       return toast('每个项目最多可保存 ' + G.maxPages + ' 个页面。', true);
@@ -1153,6 +1230,7 @@ const PageEditor = (() => {
       '页面编辑器',
       `<div class="guide">
       <h3>按用途分开保存</h3><p>在阅读页点「另存为」，保留原页并复制一份独立排版。点「变化对比」旁的「编排」可挑选组和组内指标。另存时选「只用已选指标」会按勾选结果生成趋势图。</p>
+      <h3>二维图</h3><p>点「二维图」分别选择 X、Y 两列，也可跨表按首列匹配。双击组件可重新选轴。查看时点锁形按钮核对两列的原始行。</p>
       <h3>拖放与调整</h3><p>从组件栏拖入，或单击自动放置。选中组件后可拖动边角调整尺寸，网格吸附到 12 列。相同尺寸的组件拖到对方位置可换位。其他组件会自动让位，已锁定组件保持原位。</p>
       <h3>图层和样式</h3><p>从空白处框选，或按住 Shift 多选，再用右侧工具对齐、分布或统一尺寸。双击变化对比可编排指标，双击其他组件编辑标题。用格式刷复制外观，按住 Shift 连续应用，Esc 结束。在「页面」中调整配色、纹理和 CSS 变量。选中图表后按 ⌘J 打开工坊试图。</p>
       <h3>保存与预览</h3><p>按 ⌘S 保存并展示，图表可以悬停查看读数。编辑时草稿会单独保存。「退出编辑」可保留草稿或放弃未发布的修改。</p>
@@ -1272,6 +1350,7 @@ const PageEditor = (() => {
     return q;
   }
   function add(el) {
+    if (el.dataset.insert === 'xy') return newXY();
     const q = makeItem(el);
     const list = G.insert(current().items, q);
     if (!list) throw Error('这一页已满，请添加新页面。');
@@ -1279,6 +1358,7 @@ const PageEditor = (() => {
     reveal(q.id);
   }
   function gallery(create = false) {
+    if (!create && selected()?.kind === 'xy' && s.ids.length === 1) return newXY({id:selected().id});
     const q = !create && selected()?.kind === 'chart' && s.ids.length === 1 ? selected() : null;
     if (q?.lock) throw Error('请先解锁这一组件。');
     const src = q ? M.binding(dataFor(q.dataId), q.indices) : source();
@@ -1585,6 +1665,19 @@ const PageEditor = (() => {
   async function dispatch(op, el, e) {
     if (s.writing) return;
     switch (op) {
+      case 'xy-new':
+        return newXY();
+      case 'xy-metrics': {
+        const metrics = s.ids.map(id => current().items.find(q => q.id === id));
+        if (editing() && metrics.length===2 && metrics.every(q=>q?.kind==='metric'))
+          return newXY({seed:metrics.map(m=>({dataId:m.dataId,index:m.indices[0]}))});
+        return;
+      }
+      case 'xy-edit':
+        return newXY({id:el.closest('[data-uid]')?.dataset.uid || selected()?.id});
+      case 'xy-raw':
+        if (selected()?.kind === 'xy') return TZSXY.inspect(selected());
+        return;
       case 'smart':
         return openSmart();
       case 'smart-find':
@@ -1733,7 +1826,8 @@ const PageEditor = (() => {
       step: pg.step,
       onCommit(list) {
         try {
-          stageItems(list, ids, { keep: !el });
+          if (el && item.kind === 'xy') newXY({dropped:{list,id:item.id}});
+          else stageItems(list, ids, { keep: !el });
         } catch (e) {
           onFailure(e);
         }
@@ -1882,6 +1976,7 @@ const PageEditor = (() => {
     }
     if (key === 'view-source') {
       if (s.mode === 'read') return leave('data');
+      if (selected()?.kind === 'xy') return TZSXY.inspect(selected());
       const d = dataFor(selected()?.dataId) || source().d;
       return d ? preview(d) : toast('本项目还没有原始数据。');
     }
@@ -1942,6 +2037,7 @@ const PageEditor = (() => {
     if (!editing() || modal.open || s.writing) return;
     const node = e.target.closest('.pg-block');
     if (node?.dataset.kind === 'comparison') return organize(node.dataset.uid);
+    if (node?.dataset.kind === 'xy') return newXY({id:node.dataset.uid});
     if (node) return focusTitle(node.dataset.uid);
     if (e.target.closest('[data-op=fit]')) {
       s.zoom = 1;
@@ -2027,6 +2123,8 @@ const PageEditor = (() => {
     if (!s.ids.includes(id)) select([id]);
   });
   return {
+    newXY,
+    appendXY,
     openSmart,
     smart,
     read,

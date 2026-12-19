@@ -5,9 +5,11 @@ const check = (ok, message) => {
   if (!ok) throw Error(message);
 };
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let lastAction = 'startup';
 const press = (s) => {
   const el = q(s);
   check(el && !el.disabled, '没有可用控件 ' + s);
+  lastAction = s;
   el.click();
 };
 const hit = (name, root = '') => press(root + ' [data-act="' + name + '"]');
@@ -22,7 +24,7 @@ const read = async () => {
 const raw = (a) => JSON.stringify(a.projects.map((p) => [p.id, p.name, p.demo, p.datasets]));
 const before = raw(await read());
 const errors = [];
-window.addEventListener('error', (e) => errors.push(e.message));
+window.addEventListener('error', (e) => errors.push(lastAction + ' · ' + e.message + ' ' + (e.error?.stack || '')));
 hit('studio');
 const kinds = qa('[data-kind]').map((node) => node.dataset.kind);
 check(kinds.length === 31 && kinds.includes('density'), '进阶图形数量异常');
